@@ -25,6 +25,7 @@ with sync_playwright() as engine:
         click('home')
         click('start')
         page.wait_for_selector('main.racing')
+        page.evaluate("simTest.step(3)")
         page.keyboard.down('ArrowUp')
         page.wait_for_function('simTest.step(0).cars[0].speed>2')
         page.keyboard.up('ArrowUp')
@@ -40,6 +41,8 @@ with sync_playwright() as engine:
         click('reset')
         page.set_viewport_size(dict(width=390,height=844))
         click('start')
+        page.wait_for_selector("main.racing")
+        page.evaluate("simTest.step(3)")
         gas=page.locator('[data-key=gas]').bounding_box()
         touch=page.context.new_cdp_session(page)
         touch.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[
@@ -51,7 +54,7 @@ with sync_playwright() as engine:
           const {pilot} = await import('/src/simulation/driving.ts')
           const {project} = await import('/src/simulation/track.ts')
           let frame = simTest.step(0)
-          for(let i=0;i<12000 && frame.phase==='racing';i++){
+          for(let i=0;i<18000 && frame.phase==='racing';i++){
             const field = frame.cars.map(c=>({...c,distance:project(c).s,lane:-2.4}))
             simTest.command(pilot(field[0],field,1))
             frame = simTest.step(1/60)

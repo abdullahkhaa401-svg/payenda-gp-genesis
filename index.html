@@ -2,12 +2,36 @@
 <html lang="fa">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090d13">
 <title>PAYENDA GP — GENESIS 2027</title>
+<style>
+body{margin:0;background:#090d13}
+#boot{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 30% 100%,#223148,#080c13 70%);color:#fff;display:grid;place-content:center;text-align:center;gap:16px;font:16px system-ui;padding:1rem}
+#boot[hidden],#boot button[hidden]{display:none}
+#boot b{font:italic 900 clamp(24px,6vw,56px) Arial;letter-spacing:-.04em}
+#boot i{color:#ff5931}
+#boot button{background:white;color:#101923;border:none;padding:1em;font-weight:bold}
+</style>
+<link rel="icon" href="data:,">
 </head>
 <body>
 <canvas aria-label="AP27"></canvas>
-<main><div style="position:fixed;inset:0;background:#101219;color:white;display:grid;place-items:center;font:700 18px sans-serif">PAYENDA GP · در حال بارگذاری…</div></main>
+<main></main>
+<div id="boot" role="status">
+<b>PAYENDA <i>GP</i></b>
+<span dir="auto">در حال بارگذاری مسیر و خودرو… · Loading circuit and car…</span>
+<button hidden onclick="location.reload()">تلاش دوباره · Retry</button>
+<noscript>JavaScript لازم است · Enable JavaScript</noscript>
+</div>
+<script>
+window.addEventListener('error', function(event) {
+  if(event.target instanceof HTMLScriptElement) {
+    document.querySelector('#boot span').textContent='بارگیری ناموفق بود · Download failed'
+    document.querySelector('#boot button').hidden=false
+  }
+},true)
+</script>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -1,12 +1,14 @@
 {
   "name": "payenda",
-  "version": "0.5.0",
+  "version": "1.0.0-rc.1",
   "description": "",
   "scripts": {
     "test": "node --test test/*.mjs src/simulation/*.test.mjs src/graphics/*.test.mjs",
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test:browser": "python test/browser.py"
   },
   "type": "module",
   "dependencies": {
@@ -17,5 +19,8 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
 }

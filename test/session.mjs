@@ -7,6 +7,7 @@ test('clock, pause and garage reset preserve paint', () => {
   assert.equal(sim.step(0).phase,'garage')
   sim.command({paint:'#abcdef'})
   sim.command('start')
+  assert.equal(sim.step(3).elapsed,0)
   const before = sim.step(1/60)
   assert.equal(before.elapsed,1/60)
   sim.command('pause')
