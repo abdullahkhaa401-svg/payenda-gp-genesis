@@ -20,7 +20,7 @@ with sync_playwright() as engine:
     def click(action):
         page.locator('[data-action="'+action+'"]').dispatch_event('click')
     try:
-        page.goto(os.getenv("DEV_URL","http://localhost:5173"))
+        page.goto(os.getenv("DEV_URL","http://localhost:5173").rstrip('/') + '/play.html')
         click('garage')
         click('paint2')
         click('home')

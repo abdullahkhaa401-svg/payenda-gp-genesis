@@ -48,14 +48,16 @@ function start() {
     try {
       pending += Math.max(0, Math.min((now - previous) / 1000, 0.25))
       previous = now
-      while (pending >= tick) {
-        frame = sim.step(tick)
-        pending -= tick
+      // Simulation substeps the batch at 60 Hz. Only allocate its final snapshot.
+      const ticks = Math.floor(pending / tick)
+      if (ticks) {
+        frame = sim.step(ticks * tick)
+        pending -= ticks * tick
       }
       // Keep input and simulation at 60 Hz even with the 30 FPS visual cap.
       if (now + 0.75 >= nextRender) {
         const interval = 1000 / frame.settings.fps
-        nextRender = Math.max(nextRender + interval, now + interval - 1)
+        nextRender = now - nextRender > interval ? now + interval : nextRender + interval
         graphics.render(frame)
         ui.render(frame)
         if (!lost) boot.hidden = true

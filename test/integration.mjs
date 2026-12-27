@@ -76,3 +76,24 @@ test('inside front wheel steers more sharply and mirrors across the chassis', as
     assert.ok(Math.abs(2.955/Math.tan(right)-2.955/Math.tan(left)-1.66)<1e-8)
   }
 })
+
+test('batched rendering preserves 60 Hz trajectories and timing', () => {
+  const simulate = (batch) => {
+    const sim = createSimulation()
+    sim.command('start')
+    sim.command({type:'drive',throttle:1,steer:0,brake:0})
+    for(let i=0;i<480;i+=batch) sim.step(batch/60)
+    const result=sim.step(0)
+    sim.dispose()
+    return result
+  }
+  const reference = simulate(1)
+  for(const batch of [2,4,15]) {
+    const actual = simulate(batch)
+    assert.ok(Math.abs(actual.elapsed-reference.elapsed)<1e-8)
+    for(const [i,car] of actual.cars.entries()) {
+      assert.equal(car.rank,reference.cars[i].rank)
+      assert.ok(Math.hypot(car.x-reference.cars[i].x,car.z-reference.cars[i].z)<1e-5)
+    }
+  }
+})

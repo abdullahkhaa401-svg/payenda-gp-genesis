@@ -2,36 +2,40 @@
 <html lang="fa">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#090d13">
-<title>PAYENDA GP — GENESIS 2027</title>
-<style>
-body{margin:0;background:#090d13}
-#boot{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 30% 100%,#223148,#080c13 70%);color:#fff;display:grid;place-content:center;text-align:center;gap:16px;font:16px system-ui;padding:1rem}
-#boot[hidden],#boot button[hidden]{display:none}
-#boot b{font:italic 900 clamp(24px,6vw,56px) Arial;letter-spacing:-.04em}
-#boot i{color:#ff5931}
-#boot button{background:white;color:#101923;border:none;padding:1em;font-weight:bold}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a0d">
+<meta name="description" content="PAYENDA GP — GENESIS 2027. Explore the AP27 in 3D and race seven rivals in your browser.">
+<title>PAYENDA GP — GENESIS 2027 | PAYENDA RACING</title>
 <link rel="icon" href="data:,">
+<style>body{margin:0;background:#090a0d;color:white}#load{position:fixed;inset:0;z-index:12;background:#090a0d;display:grid;place-content:center;text-align:center;gap:20px;font:italic 900 23px Arial}#load[hidden]{display:none}progress{accent-color:#ff4528;width:100%}</style>
 </head>
 <body>
-<canvas aria-label="AP27"></canvas>
-<main></main>
-<div id="boot" role="status">
-<b>PAYENDA <i>GP</i></b>
-<span dir="auto">در حال بارگذاری مسیر و خودرو… · Loading circuit and car…</span>
-<button hidden onclick="location.reload()">تلاش دوباره · Retry</button>
-<noscript>JavaScript لازم است · Enable JavaScript</noscript>
-</div>
-<script>
-window.addEventListener('error', function(event) {
-  if(event.target instanceof HTMLScriptElement) {
-    document.querySelector('#boot span').textContent='بارگیری ناموفق بود · Download failed'
-    document.querySelector('#boot button').hidden=false
-  }
-},true)
-</script>
-<script type="module" src="/src/main.ts"></script>
+<div id="load" role="status"><strong>PAYENDA GP</strong><progress max="3"></progress><small>بارگذاری · LOADING</small><a href="./play.html" style="color:white">ورود به بازی · Play</a></div>
+<div class="room"></div>
+<div class="horizon"></div>
+<div class="track"></div>
+<canvas aria-label="AP27" tabindex="0"></canvas>
+<header>
+<a class="brand" href="#genesis" aria-label="Payenda GP"><svg viewBox="0 0 68 34" width="58" fill="currentColor"><path d="M0 33 18 1h8L8 33zm13 0L31 1h28q12 0 6 10l-5 8q-2 4-9 4H34l5-9h11l2-4H37L24 33z"/></svg>PAYENDA <i>GP</i></a>
+<nav><a href="#genesis" data-t="game"></a><a href="#ap27" data-t="car"></a><a href="#racing" data-t="studio"></a></nav>
+<div class="tools"><button id="lite" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 18a10 10 0 1 1 18 0H3ZM12 14l5-7"/><circle cx="12" cy="14" r="1.5"/></svg><span data-t="lite"></span></button><button id="lang">EN</button></div>
+</header>
+<main>
+<section id="story" aria-live="polite">
+<div class="kicker"></div>
+<h1></h1>
+<p></p>
+<div class="facts"></div>
+<a class="launch" href="./play.html"><span data-t="play"></span><svg width="27" height="22" viewBox="0 0 27 22" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M1 11h23m-9-9 9 9-9 9"/></svg></a>
+</section>
+<div id="turn"><svg width="27" height="17" viewBox="0 0 30 18" stroke="currentColor" fill="none" stroke-width="1.4"><path d="M11 15C-8 13 0 3 15 3s22 10 3 12m4-4-5 4 5 3"/></svg><span data-t="drag"></span></div>
+<div id="fallback" hidden><span data-t="noGL"></span></div>
+</main>
+<footer>
+<div class="pages"><button id="prev" aria-label="Previous">←</button><b id="number">01</b><div class="bar"><i></i></div><span>03</span><button id="next" aria-label="Next">→</button></div>
+<div class="palette"><div class="label"><strong>AP27</strong><span id="paint"></span></div><div id="colors"></div></div>
+</footer>
+<script>window.addEventListener('error',function(e){if(e.target instanceof HTMLScriptElement){document.querySelector('#load small').textContent='بارگیری ناموفق · Reload to retry'}},true)</script>
+<script type="module" src="/src/showcase/index.ts"></script>
 </body>
 </html>

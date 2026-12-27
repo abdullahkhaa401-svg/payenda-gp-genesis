@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 from shutil import which
 import os
 
-url = os.getenv('PAYENDA_URL','http://localhost:3000')
+url = os.getenv('PAYENDA_URL','http://localhost:3000').rstrip('/') + '/play.html'
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=which('chromium'),
         args=['--enable-unsafe-swiftshader','--enable-precise-memory-info'])
