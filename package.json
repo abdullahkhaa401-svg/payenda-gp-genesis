@@ -1,6 +1,6 @@
 {
   "name": "payenda",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "",
   "scripts": {
     "test": "node --test test/*.mjs src/simulation/*.test.mjs src/graphics/*.test.mjs",

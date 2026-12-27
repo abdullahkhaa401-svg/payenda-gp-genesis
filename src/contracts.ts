@@ -87,3 +87,11 @@ export interface View {
   render(frame: Frame): void
   dispose(): void
 }
+
+// Ackermann steering at the AP27 front hubs. Positive steer turns left.
+export function frontSteering(steer: number): readonly [number, number] {
+  if (!steer) return [0, 0]
+  const tangent = Math.tan(steer)
+  const offset = 0.83 * tangent / 2.955
+  return [Math.atan(tangent / (1-offset)), Math.atan(tangent / (1+offset))]
+}

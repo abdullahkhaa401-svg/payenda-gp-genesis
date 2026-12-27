@@ -65,3 +65,14 @@ test('grid holds until green, including a pause during countdown', () => {
   assert.equal(sim.step(1).elapsed,0)
   sim.dispose()
 })
+
+test('inside front wheel steers more sharply and mirrors across the chassis', async () => {
+  const { frontSteering } = await import('../src/contracts.ts')
+  assert.deepEqual(frontSteering(0),[0,0])
+  for (const angle of [0.001,0.18,0.5,0.75]) {
+    const [left,right] = frontSteering(angle)
+    assert.ok(left>angle && right<angle && right>0)
+    assert.deepEqual(frontSteering(-angle),[-right,-left])
+    assert.ok(Math.abs(2.955/Math.tan(right)-2.955/Math.tan(left)-1.66)<1e-8)
+  }
+})
