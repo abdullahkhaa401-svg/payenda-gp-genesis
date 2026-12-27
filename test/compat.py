@@ -3,8 +3,8 @@ from playwright.sync_api import sync_playwright
 from shutil import which
 import os
 with sync_playwright() as p:
- for name in ['firefox','chromium']:
-    b=p.firefox.launch() if name=='firefox' else p.chromium.launch(executable_path=which('chromium'),args=['--disable-webgl'])
+ for name in os.getenv('BROWSERS','chromium,webkit').split(','):
+    b=getattr(p,name).launch(timeout=20000) if name!='chromium' else p.chromium.launch(executable_path=which('chromium'),args=['--disable-webgl'])
     t=b.new_page(viewport=dict(width=960,height=580))
     errors=[]
     t.on('pageerror',lambda error:errors.append(str(error)))
