@@ -53,6 +53,9 @@ export function raceway(){
       for(let j=0;j<n;j++) strip(edge,edge+.82,.008,j%2?white:red,j/n,(j+1)/n)
       const a=lane(i,0,side*(circuit.barrier+.2)),b=lane(i,1,side*(circuit.barrier+.2))
       const yaw=Math.atan2(b.x-a.x,b.z-a.z)
+      const mid=a.clone().lerp(b,.5)
+      props.box('#495466',mid.x,1.189,mid.z,.51,.081,a.distanceTo(b),yaw)
+      props.box('#d3d8de',mid.x,.115,mid.z,.49,.215,a.distanceTo(b),yaw)
       const count=Math.ceil(a.distanceTo(b)/7)
       for(let j=0;j<count;j++){
         const mid=a.clone().lerp(b,(j+.5)/count)
@@ -112,8 +115,23 @@ export function raceway(){
     props.box(navy,-28,6.5,10-j*10,.38,13,.38)
   }
   props.box(white,-22,13,-50,17,.49,136)
-  const update=scenery(world,props)
+  const animate=scenery(world,props)
   const sky=skyline()
-  world.add(asphalt(ground.mesh(2,0)),props.mesh(6,0),sky)
-  return {world,update,sky}
+  const road=asphalt(ground.mesh(2,0)),buildings=props.mesh(6,0)
+  road.receiveShadow=true
+  buildings.castShadow=true
+  const detailed=[road.material,buildings.material]
+  const basic=[new T.MeshBasicMaterial({vertexColors:true}),new T.MeshLambertMaterial({vertexColors:true})]
+  const roadMesh:T.Mesh=road,buildingsMesh:T.Mesh=buildings
+  world.add(road,buildings,sky)
+  function update(time:number,low:boolean){
+    roadMesh.material=low?basic[0]:detailed[0]
+    buildingsMesh.material=low?basic[1]:detailed[1]
+    animate(time,low)
+  }
+  function dispose(){
+    detailed[0].map?.dispose()
+    for(const material of [...basic,...detailed])material.dispose()
+  }
+  return {world,update,sky,dispose}
 }

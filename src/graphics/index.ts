@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {paints, type View} from '../contracts'
 import {cameraRig} from './camera'
+import {paintLighting} from './lighting'
+import {speedPass} from './speed'
 import {tyreEffects} from './effects'
 import {buildCar,pose,rival} from './car'
 import {raceway} from './track'
@@ -15,6 +17,7 @@ function studio(){
   const floor=new T.Mesh(new T.PlaneGeometry(65,65),new T.MeshPhongMaterial({
     color:0x233040,transparent:true,opacity:.85,shininess:18,specular:0x53647a
   }))
+  floor.receiveShadow=true
   floor.rotation.x=-Math.PI/2
   floor.renderOrder=1
   const panel=lettering('PAYENDA   /   RACING',9,1.08)
@@ -83,6 +86,8 @@ export function createGraphics(canvas:HTMLCanvasElement): View {
     model.group.add(shadow.clone())
     scene.add(model.group)
   }
+  const lighting=paintLighting(renderer,scene,sun,player,mirror,models.map(model=>model.group))
+  const speed=speedPass(renderer)
   let dirty=true
   let last='',quality=''
   function resize(){ dirty=true }
@@ -100,7 +105,7 @@ export function createGraphics(canvas:HTMLCanvasElement): View {
         dirty=true
         renderer.toneMapping=low?T.LinearToneMapping:T.AgXToneMapping
         renderer.toneMappingExposure=low?1:1.27
-        const area=low?307200:preset==='high'?2073600:1070000
+        const area=low?230400:preset==='high'?2073600:1070000
         renderer.setPixelRatio(Math.min(preset==='high'?Math.max(1.4,devicePixelRatio):devicePixelRatio,low?1:preset==='high'?2:1.4,
           Math.sqrt(area/(innerWidth*innerHeight))))
         renderer.setSize(innerWidth,innerHeight,false)
@@ -120,7 +125,7 @@ export function createGraphics(canvas:HTMLCanvasElement): View {
       for(const model of models)model.group.visible=false
       if(menu)pool.clear()
       const focus=frame.cars[0]
-      const detailDistance=low?7:preset==='high'?54:31
+      const detailDistance=low?0:preset==='high'?54:31
       frame.cars.forEach((car,i)=>{
         if(menu && i>0)return
         const model=pool.get(car.id)??models[i]
@@ -138,7 +143,9 @@ export function createGraphics(canvas:HTMLCanvasElement): View {
         track.update(frame.elapsed,low)
       }
       effects.update(frame,!low)
-      renderer.render(scene,camera)
+      const high=preset==='high'
+      lighting.update(high,menu)
+      speed.render(scene,camera,high && !menu,Math.abs(focus.speed))
     },
     dispose(){
       window.removeEventListener('resize',resize)
@@ -154,6 +161,9 @@ export function createGraphics(canvas:HTMLCanvasElement): View {
         }
       })
       for(const resource of resources)resource.dispose()
+      track.dispose()
+      lighting.dispose()
+      speed.dispose()
       renderer.dispose()
     }
   }

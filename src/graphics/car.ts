@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Batch, lettering } from './geometry.ts'
-import { paints, accents, type Car } from '../contracts.ts'
+import { paints, accents, frontSteering, type Car } from '../contracts.ts'
 
 const black='#121621',carbon='#282e39', white='#ffffff'
 const V=T.Vector3
@@ -16,12 +16,18 @@ function wheel(distant=false) {
   disc(.35,.325,'#151820')
   disc(.245,.345,'#414651')
   disc(.212,.35,black)
-  disc(.066,.397,'#c0c3cc')
+  disc(.079,.384,'#353841')
+  disc(.049,.403,'#b6b9c2')
+  disc(.028,.407,'#e0ae3e')
+  for(const groove of [-.087,.087])
+    b.add(new T.CylinderGeometry(.3507,.3507,.006,24,1,true).rotateZ(Math.PI/2).translate(groove,0,0),'#070a0f')
   for(const side of [-1,1]){
     for(const [r,t,c] of [[.32,.032,'#151820'],[.279,.009,'#ffffbc'],[.232,.008,'#aaaeba']] as const)
       b.add(new T.TorusGeometry(r,t,5,24).rotateY(Math.PI/2).translate(.16*side,0,0),c)
     for(let i=0;i<2;i++)
       b.add(new T.TorusGeometry(.293,.013,3,8,.62).rotateZ(Math.PI*i).rotateY(Math.PI/2).translate(.171*side,0,0),'#ffd05e')
+    for(let i=0;i<5;i++)
+      b.add(new T.BoxGeometry(.013,.017,.013).translate(.195*side,0,.064).rotateX(i*2*Math.PI/5),'#cecfd6')
     for(let i=0;i<9;i++)
       b.add(new T.BoxGeometry(.018,.024,.178).translate(.18*side,0,.126).rotateX(i*2*Math.PI/9),i===0?'#ced1da':'#555c69')
   }
@@ -50,6 +56,10 @@ function steeringUnit(){
   const b=new Batch()
   b.box(black,0,0,0,.277,.123,.037)
   b.box('#0d3951',0,.01,.021,.104,.069,.009)
+  for(let j=0;j<5;j++) b.box(j<3?'#39eddb':'#f3d548',-.04+.007*j,0,.026,.004,.013+.008*j,.002)
+  for(let j=0;j<3;j++) b.box('#c0e7ff',.028,.026-.012*j,.026,.027,.003,.002)
+  for(const s of [-1,1]) b.add(new T.CylinderGeometry(.015,.017,.015,9)
+    .rotateX(Math.PI/2).translate(.063*s,-.022,.027),s===1?'#dd7046':'#7baae6')
   for(const s of [-1,1]){
     b.rod(carbon,new V(.14*s,-.07,.01),new V(.143*s,.066,.01),.024)
     for(let j=0;j<3;j++) b.add(new T.CylinderGeometry(.011,.011,.01,8)
@@ -81,6 +91,13 @@ export function buildCar(){
   fixed.box(black,0,.55,-.063,.46,.07,.75)
   fixed.box(black,0,.54,1.937,.098,.876,.13)
   fixed.box(carbon,0,.96,1.99,1.52,.058,.342)
+  // Twin swan-neck mounts and a slotted rear flap.
+  for(const s of [-1,1]){
+    fixed.rod(carbon,new V(.124*s,.31,1.71),new V(.124*s,.875,1.85),.026)
+    fixed.rod(carbon,new V(.124*s,.875,1.85),new V(.124*s,.948,2.038),.023)
+  }
+  accent.add(new T.BoxGeometry(1.46,.018,.073).rotateX(-.36).translate(0,.982,2.171),white)
+  fixed.add(new T.BoxGeometry(1.34,.027,.166).rotateX(-.15).translate(0,.652,1.906),black)
   accent.box(white,0,.826,1.947,1.55,.06,.33)
   fixed.box('#ff351f',0,.321,2.012,.16,.115,.026)
   for(let i=0;i<3;i++)
@@ -88,6 +105,15 @@ export function buildCar(){
   for(const s of [-1,1]){
     loft(body,.537*s,[[-.468,.254,.132,.462],[.04,.276,.125,.541],[.85,.168,.137,.332],[1.16,.092,.137,.239]])
     fixed.box(black,.54*s,.307,-.472,.398,.191,.024)
+    for(let l=0;l<4;l++) fixed.box('#343e49',.54*s,.249+l*.041,-.487,.362,.009,.012)
+    loft(accent,.534*s,[[-.57,.172,.399,.445],[-.47,.259,.4,.478],[-.23,.212,.438,.511]])
+    loft(body,.43*s,[[-.139,.175,.13,.403],[.732,.192,.122,.363],[1.36,.105,.156,.244]])
+    fixed.add(new T.BoxGeometry(.025,.1,.294).rotateZ(-s*.29).translate(s*.338,.491,-.22),carbon)
+    fixed.add(new T.BoxGeometry(.034,.032,.377).rotateX(-.23).translate(s*.443,.177,-2.27),carbon)
+    accent.add(new T.BoxGeometry(.099,.027,.344).rotateX(-.27).rotateY(s*.188).translate(s*.748,.21,-2.243),white)
+    for(let k=0;k<3;k++)fixed.add(new T.BoxGeometry(.012,.017,.195).rotateX(-.28).translate(.783*s,.865+k*.038,1.98),carbon)
+    fixed.rod(carbon,new V(.26*s,.59,-.28),new V(.26*s,.645,.14),.024)
+    fixed.rod(black,new V(.109*s,.49,.166),new V(.218*s,.616,.311),.052)
     loft(accent,s*.95,[[-2.487,.022,.076,.14],[-2.27,.025,.076,.278],[-2.035,.026,.074,.339]])
     accent.add(new T.BoxGeometry(.66,.025,.111).rotateX(-.3).translate(s*.568,.261,-2.064),white)
     accent.add(new T.BoxGeometry(.048,.014,1.14).rotateX(-.175).translate(s*.029,.349,-1.955),white)
@@ -117,6 +143,8 @@ export function buildCar(){
   fixed.add(new T.TorusGeometry(.25,.03,7,18,Math.PI).rotateX(-Math.PI/2).translate(0,.818,-.14),black)
   const helmet=new Batch()
   helmet.add(new T.SphereGeometry(.187,18,12).translate(0,.695,.067),'#ffe13b')
+  helmet.add(new T.TorusGeometry(.182,.009,4,18).rotateX(Math.PI/2).translate(0,.758,.067),carbon)
+  helmet.add(new T.TorusGeometry(.174,.016,5,18).rotateY(Math.PI/2).translate(0,.695,.067),'#ffffff')
   helmet.add(new T.SphereGeometry(.196,18,10).scale(1,.39,1).translate(0,.715,.05),'#152738')
   const driver=helmet.mesh(28,0x6b90ad)
   const shell=body.mesh(46,0x85858c)
@@ -177,9 +205,10 @@ export function pose(model:Model,car:Car,paint:string,garage:boolean,cockpit:boo
   const vibration=Math.max(0,(Math.abs(car.speed)-35)*.00011)*Math.sin(time*91)
   chassis.position.y=garage?0:car.suspension+vibration
   steering.rotation.z=garage?0:car.steer*2.5
+  const angles=frontSteering(car.steer)
   for(let k=0;k<4;k++){
     const pivot=wheels[k]
-    pivot.rotation.y=!garage && k<2?car.steer:0
+    pivot.rotation.y=!garage && k<2?angles[k]:0
     pivot.children[0].visible=!distant
     pivot.children[1].visible=distant
     pivot.children[distant?1:0].rotation.x=garage?0:car.wheelAngles[k]

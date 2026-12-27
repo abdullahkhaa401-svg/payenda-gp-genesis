@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {buildCar,pose,rival} from './car.ts'
 import {cameraRig} from './camera.ts'
-import {paints,accents,cameras,defaults} from '../contracts.ts'
+import {frontSteering,paints,accents,cameras,defaults} from '../contracts.ts'
 
 const car={x:0,z:0,yaw:0,speed:33,steer:.21,pitch:-.021,roll:.026,suspension:.011,
   wheelAngles:[-1,-1.1,-.95,-1.05],impact:0}
@@ -23,7 +23,7 @@ test('AP27 shares geometry, separates finishes, steering, chassis and wheel spin
     assert.equal(source.chassis.rotation.x,car.pitch)
     assert.equal(source.chassis.rotation.z,car.roll)
     for(const [k,wheel] of source.wheels.entries()){
-      assert.equal(wheel.rotation.y,k<2?car.steer:0)
+      assert.equal(wheel.rotation.y,k<2?frontSteering(car.steer)[k]:0)
       assert.equal(wheel.children[0].rotation.x,car.wheelAngles[k])
       assert.equal(wheel.position.y,.35)
     }
