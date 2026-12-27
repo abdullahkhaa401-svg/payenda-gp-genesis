@@ -14,3 +14,6 @@ Keep module assets and tests inside your directory. Use original or licensed ass
 Read src/contracts.ts first. Preserve factory exports and call signatures. Import shared types directly. Never import a sibling module. The shell alone drives animation and calls step(0) for initialization followed by 60 Hz updates. Simulation owns state. Views read immutable frames. Presentation sends commands and simulation reads driving input. Keep Node imports safe for simulation tests. Release listeners, GPU resources and audio in dispose(). Support resize and hot reload.
 
 Use Node 24 and npm ci in a fresh checkout. In shared sessions use the installed dependencies and existing server. Run npm test, owned tests and npm run build before handoff. Report exact checks, limitations and any contract requests. Avoid unrelated formatting and generated files.
+
+## نسخهٔ ۱
+ابتدا MASTER_PROMPT.md و دستور اختصاصی خود را بخوانید. مشخصات محصول در سند اصلی بر دستورهای قبلی مقدم است. فقط در مسیر خود کار کنید و با git commit --only ثبت کنید. تغییرات و آزمون‌ها را مستند کنید. گزارش‌ها به فارسی و شناسه‌های برنامه به انگلیسی باشند.
