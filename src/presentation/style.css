@@ -79,3 +79,15 @@ meter { display:block; width:100% }
   .details,p { font-size:12px }
   main { --pad:3vw; overflow:auto }
 }
+/* Draw controls without relying on installed symbol or emoji fonts. */
+[data-key=left]::before,[data-key=right]::before,[data-action=pause]::before,.cam::before,.cam::after {
+  content:""; display:block; margin:auto; color:white; pointer-events:none
+}
+[data-key=left]::before,[data-key=right]::before {
+  width:15px; height:15px; border:solid white; border-width:0 0 5px 5px; transform:translateX(3px) rotate(45deg)
+}
+[data-key=right]::before { transform:translateX(-3px) rotate(-135deg) }
+[data-action=pause]::before { width:6px; height:18px; border-inline:5px solid white }
+.cam { position:relative }
+.cam::before { width:21px; height:14px; border:2px solid white; border-radius:4px }
+.cam::after { position:absolute; inset:0; width:7px; height:7px; border:2px solid white; border-radius:50% }

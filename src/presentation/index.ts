@@ -37,13 +37,13 @@ export function createPresentation(root: HTMLElement, send:(action:Command)=>voi
     drive()
   }
   function raceHud() {
-    const controls = [['left','◀'],['right','▶'],['brake',t('ترمز','Brake')],['gas',t('گاز','Gas')]]
+    const controls = [['left',t('فرمان به چپ','Steer left')],['right',t('فرمان به راست','Steer right')],['brake',t('ترمز','Brake')],['gas',t('گاز','Gas')]]
     return `<div class="race" dir="ltr">
       <div class="metrics"><div>${t('جایگاه','POS')}<b></b></div><div>${t('دور','LAP')}<b></b></div>
       <div>${t('زمان','TIME')}<b></b></div></div>
-      <div class="race-tools">${button('camera','◉','cam')}${button('pause','Ⅱ')}</div>
+      <div class="race-tools">${button('camera','','cam')}${button('pause','')}</div>
       <div class="dash"><b></b> km/h <b></b><meter min="0" max="15000" aria-label="RPM"></meter></div>
-      <div class="pedals">${controls.map(([key,label])=>`<button data-key="${key}">${label}</button>`).join('')}</div>
+      <div class="pedals">${controls.map(([key,label])=>`<button data-key="${key}" aria-label="${label}">${key==='left'||key==='right'?'':label}</button>`).join('')}</div>
     </div>`
   }
 
