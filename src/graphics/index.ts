@@ -1,8 +1,10 @@
 import * as T from 'three'
 import {paints, type View} from '../contracts'
-import {buildCar} from './car'
+import {cameraRig} from './camera'
+import {tyreEffects} from './effects'
+import {buildCar,pose,rival} from './car'
 import {raceway} from './track'
-import {Batch} from './geometry'
+import {Batch,lettering} from './geometry'
 
 function studio(){
   const group=new T.Group()
@@ -15,9 +17,20 @@ function studio(){
   }))
   floor.rotation.x=-Math.PI/2
   floor.renderOrder=1
-  group.add(b.mesh(),floor)
+  const panel=lettering('PAYENDA   /   RACING',9,1.08)
+  panel.position.set(-7.68,1.98,-.12)
+  panel.rotation.y=Math.PI/2
+  panel.material.opacity=.55
+  const ring=new T.Mesh(new T.RingGeometry(3.19,3.218,96),new T.MeshBasicMaterial({color:0xeeb857}))
+  ring.rotation.x=-Math.PI/2
+  ring.position.y=.006
+  for(let i=-6;i<=6;i++){
+    b.box('#64788c',i,.001,0,.005,.002,16)
+    b.box('#64788c',0,.001,i,16,.002,.005)
+  }
+  group.add(b.mesh(),floor,panel,ring)
   const light=new T.MeshBasicMaterial({color:0xd2efff})
-  for(const y of [.3,3.5]) {
+  for(const y of [.3,3.5,3.66]) {
     const strip=new T.Mesh(new T.BoxGeometry(.045,.045,20),light)
     strip.position.set(-7.75,y,0)
     const back=new T.Mesh(new T.BoxGeometry(20,.045,.045),light)
@@ -47,101 +60,100 @@ function contact(){
 }
 
 export function createGraphics(canvas:HTMLCanvasElement): View {
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
-  const camera=new T.PerspectiveCamera(55,1,.055,590)
+  const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})
+  const {camera,update}=cameraRig()
   const scene=new T.Scene()
-  const track=raceway(),garage=studio(),shadow=contact()
-  const sun=new T.DirectionalLight(0xfff4df,2.1)
+  const track=raceway(),garage=studio(),shadow=contact(),effects=tyreEffects()
+  const sun=new T.DirectionalLight(0xfff4df,2.4)
   sun.position.set(4,7,-4)
-  const rim=new T.DirectionalLight(0xc0e3ff,2.4)
+  const rim=new T.DirectionalLight(0xb2dfff,3.5)
   rim.position.set(-4,2,3)
-  const fog=new T.FogExp2(0xc7e6ff,.0038)
-  scene.background=new T.Color(0x8ccbf5)
-  scene.add(track,garage,sun,rim,new T.HemisphereLight(0xe9f6ff,0xb6b9c0,1.68))
-  const models=new Map<string,ReturnType<typeof buildCar>>()
+  const fog=new T.FogExp2(0xc7e6ff,.00272)
+  renderer.toneMapping=T.AgXToneMapping
+  renderer.toneMappingExposure=1.27
+  scene.background=new T.Color(0x101824)
+  scene.add(track.world,garage,effects.group,sun,rim,new T.HemisphereLight(0xe9f6ff,0xb6b9c0,1.68))
   const player=buildCar()
   const mirror=player.group.clone()
   mirror.scale.y=-1
   garage.add(mirror)
-  const target=new T.Vector3()
-  let dirty=true
-  let last=''
-  function resize(){
-    camera.aspect=innerWidth/innerHeight
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(1450000/(innerWidth*innerHeight))))
-    renderer.setSize(innerWidth,innerHeight,false)
-    dirty=true
+  const models=[player,...Array.from({length:7},()=>rival(player))]
+  const pool=new Map<string,typeof player>()
+  for(const model of models){
+    model.group.add(shadow.clone())
+    scene.add(model.group)
   }
+  let dirty=true
+  let last='',quality=''
+  function resize(){ dirty=true }
   window.addEventListener('resize',resize)
-  resize()
+  canvas.addEventListener('webglcontextrestored',resize)
   return {
     render(frame) {
+      if(document.hidden)return
       const menu=frame.phase==='garage'
-      const {paint,camera:mode}=frame.settings
-      const key=frame.phase+paint+mode+frame.elapsed
-      if(!dirty && key===last && frame.phase!=='racing') return
-      last=key
+      const {paint,camera:mode,garageAngle,quality:setting}=frame.settings
+      const preset=setting==='auto'?(navigator.hardwareConcurrency<=4?'low':'medium'):setting
+      const low=preset==='low'
+      if(dirty || quality!==preset){
+        quality=preset
+        dirty=true
+        renderer.toneMapping=low?T.LinearToneMapping:T.AgXToneMapping
+        renderer.toneMappingExposure=low?1:1.27
+        const area=low?307200:preset==='high'?2073600:1070000
+        renderer.setPixelRatio(Math.min(preset==='high'?Math.max(1.4,devicePixelRatio):devicePixelRatio,low?1:preset==='high'?2:1.4,
+          Math.sqrt(area/(innerWidth*innerHeight))))
+        renderer.setSize(innerWidth,innerHeight,false)
+      }
+      if(frame.phase!=='racing'){
+        const key=frame.phase+paint+mode+garageAngle+frame.elapsed
+        if(!dirty && key===last)return
+        last=key
+      } else last=''
       dirty=false
       garage.visible=menu
-      track.visible=!menu
+      track.world.visible=!menu
       rim.visible=menu
-      scene.fog=menu ? null : fog
-      for(const model of models.values()) model.group.visible=false
+      scene.fog=menu?null:fog
+      mirror.visible=!low
+      mirror.rotation.y=garageAngle
+      for(const model of models)model.group.visible=false
+      if(menu)pool.clear()
+      const focus=frame.cars[0]
+      const detailDistance=low?7:preset==='high'?54:31
       frame.cars.forEach((car,i)=>{
-        if(menu && i>0) return
-        let model=models.get(car.id)
-        if(!model){
-          model=i===0?player:buildCar()
-          model.group.add(shadow.clone())
-          scene.add(model.group)
-          models.set(car.id,model)
-        }
+        if(menu && i>0)return
+        const model=pool.get(car.id)??models[i]
+        pool.set(car.id,model)
+        const distance2=(car.x-focus.x)**2+(car.z-focus.z)**2
+        if(distance2>285**2)return
         model.group.visible=true
-        model.shell.material.color.set(i===0?paint:paints[i%paints.length])
-        model.group.position.set(menu?0:car.x,0,menu?0:car.z)
-        model.group.rotation.y=menu?0:car.yaw
-        model.driver.visible=menu || i>0 || mode!=='cockpit'
-        model.wheels.forEach((pivot,k)=>{
-          pivot.rotation.y=!menu && k<2?car.steer:0
-          pivot.children[0].rotation.x=menu?0:(car.wheelAngles?.[k] ?? car.wheelSpin)
-        })
+        pose(model,car,i===0?paint:paints[i%paints.length],menu,
+          !menu && i===0 && mode==='cockpit',frame.elapsed,distance2>detailDistance**2)
+        if(menu)model.group.rotation.y=garageAngle
       })
-      camera.clearViewOffset()
-      if(menu){
-        const portrait=camera.aspect<1
-        camera.fov=32
-        camera.position.set(5.8,2.12,-4.58)
-          .multiplyScalar(Math.max(.82,(portrait?1.38:2.22)/camera.aspect))
-        camera.lookAt(0,.49,0)
-        camera.setViewOffset(innerWidth,innerHeight,portrait?0:-.186*innerWidth,portrait?.17*innerHeight:0,innerWidth,innerHeight)
-      } else {
-        const car=frame.cars[0]
-        const yaw=car.yaw
-        const d=Math.max(1,.84/camera.aspect)
-        const [height,behind,aim,lookY]=mode==='aerial'?[22,9,5,0]:
-          mode==='cockpit'?[.92,-.106,10,.46]:
-          mode==='hood'?[.64,-.76,12,.3]:[2.86*d,6.55*d,7,.52]
-        camera.fov=(mode==='cockpit'?78:56)+Math.min(9,Math.abs(car.speed)*.16)
-        const x=Math.sin(yaw),z=Math.cos(yaw)
-        camera.position.set(car.x+x*behind,height,car.z+z*behind)
-        target.set(car.x-x*aim,lookY,car.z-z*aim)
-        camera.lookAt(target)
+      update(frame,innerWidth,innerHeight)
+      if(!menu){
+        track.sky.position.copy(camera.position)
+        track.update(frame.elapsed,low)
       }
-      camera.updateProjectionMatrix()
+      effects.update(frame,!low)
       renderer.render(scene,camera)
     },
     dispose(){
       window.removeEventListener('resize',resize)
+      canvas.removeEventListener('webglcontextrestored',resize)
       scene.add(shadow)
       const resources=new Set<T.Material|T.Texture|T.BufferGeometry>()
       scene.traverse(obj=>{
-        if(obj instanceof T.Mesh){
+        if(obj instanceof T.InstancedMesh)obj.dispose()
+        if(obj instanceof T.Mesh || obj instanceof T.Sprite){
           resources.add(obj.geometry)
           resources.add(obj.material)
-          if(obj.material.map) resources.add(obj.material.map)
+          if(obj.material.map)resources.add(obj.material.map)
         }
       })
-      for(const resource of resources) resource.dispose()
+      for(const resource of resources)resource.dispose()
       renderer.dispose()
     }
   }

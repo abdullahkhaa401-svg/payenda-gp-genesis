@@ -1,3 +1,4 @@
+import {scenery,asphalt,skyline} from './environment.ts'
 import * as T from 'three'
 import { circuit } from '../contracts.ts'
 import { Batch, lettering } from './geometry.ts'
@@ -22,7 +23,8 @@ export function lane(i:number,t:number,offset:number){
 export function raceway(){
   const world=new T.Group()
   const ground=new Batch(),props=new Batch()
-  ground.box('#7b9e60',80,-.14,-80,1100,.2,1100)
+  // Smaller triangles avoid depth interpolation artifacts at bonnet height.
+  ground.add(new T.PlaneGeometry(1100,1100,34,34).rotateX(-Math.PI/2).translate(140,-.24,-80),'#7b9e60')
   const edge=circuit.width/2
   corners.forEach((p,i)=>{
     const distance=next(i).distanceTo(p)
@@ -34,7 +36,8 @@ export function raceway(){
       geo.computeVertexNormals()
       ground.add(geo.translate(0,y,0),color)
     }
-    ribbon(-edge,edge,0,'#515661')
+    const pieces=Math.ceil(distance/12)
+    for(let k=0;k<pieces;k++)ribbon(-edge,edge,0,'#515661',k/pieces,(k+1)/pieces)
     for(const side of [-1,1]){
       function strip(a:number,b:number,y:number,c:string,t=0,u=1){
         ribbon(Math.min(side*a,side*b),Math.max(side*a,side*b),y,c,t,u)
@@ -44,11 +47,11 @@ export function raceway(){
         strip(lateral+.32,lateral+.47,.004,'#4d525c')
       }
       strip(edge-.16,edge,.012,white)
-      strip(edge,edge+4,-.012,'#469891')
-      strip(edge+4,edge+7,-.015,'#c2af8a')
+      strip(edge,circuit.barrier,-.012,'#469891')
+      strip(edge+2,circuit.barrier,-.009,'#c2af8a')
       const n=Math.ceil(distance/3)
       for(let j=0;j<n;j++) strip(edge,edge+.82,.008,j%2?white:red,j/n,(j+1)/n)
-      const a=lane(i,0,side*(edge+7)),b=lane(i,1,side*(edge+7))
+      const a=lane(i,0,side*(circuit.barrier+.2)),b=lane(i,1,side*(circuit.barrier+.2))
       const yaw=Math.atan2(b.x-a.x,b.z-a.z)
       const count=Math.ceil(a.distanceTo(b)/7)
       for(let j=0;j<count;j++){
@@ -57,9 +60,20 @@ export function raceway(){
         props.box('#66707f',mid.x,1.8,mid.z,.072,1.7,.072)
       }
       props.box('#485263',(a.x+b.x)/2,2.6,(a.z+b.z)/2,.055,.06,a.distanceTo(b),yaw)
-      if(distance>90) for(const d of [50,100,150]){
+      if(i>0 && side===-1){
+        const turn=Math.sign(normal[i].clone().cross(normal[(i+1)%normal.length]).y)
+        const direction=turn>0?-1:1
+        const pos=lane(i,.92,-direction*12.6)
+        props.box(navy,pos.x,2.07,pos.z,3.8,1.56,.18,yaw)
+        for(const side of [-1,1]) for(const x of [-1,0,1]){
+          props.add(new T.BoxGeometry(.21,.765,.047)
+            .rotateZ(-side*direction*.65).translate(x,side*.277,.114)
+            .rotateY(yaw+Math.PI).translate(pos.x,2.07,pos.z),'#ffcf38')
+        }
+      }
+      if(distance>60) for(const d of [50,100,150]){
         if (d>=distance) continue
-        const pos=lane(i,1-d/distance,side*(edge+2))
+        const pos=lane(i,1-d/distance,side*(circuit.barrier+1.8))
         props.box(navy,pos.x,.758,pos.z,.15,1.55,.15)
         props.box(navy,pos.x,1.6,pos.z,2.2,1.1,.18,yaw)
         const mark=lettering(String(d),5.7,.84)
@@ -70,18 +84,18 @@ export function raceway(){
       }
     }
   })
-  for(let i=0;i<24;i++) for(let k=0;k<2;k++)
-    ground.box((i+k)%2?navy:white,i*.5-5.75,.014,k*.5-.25,.5,.01,.5)
-  for(let i=0;i<6;i++){
+  for(let i=0;i<28;i++) for(let k=0;k<2;k++)
+    ground.box((i+k)%2?navy:white,i*.5-6.75,.014,k*.5-.25,.5,.01,.5)
+  for(let i=0;i<8;i++){
     const x=i%2?2.4:-2.4
-    const z=-2.5+i*4
-    if(z>=20)break
+    const z=-2.5+i*3.5
+
     ground.box(white,x,.02,z,2.8,.01,.09)
     for (const s of [-1,1]) ground.box(white,x+s*1.38,.02,z+.5,.07,.01,1)
   }
-  for(const x of [-8,8]) props.box(navy,x,3,0,.47,6,.47)
-  props.box(navy,0,5.1,0,16.5,2.14,.64)
-  props.box(red,0,4.05,0,16.5,.19,.65)
+  for(const x of [-11.31,11.31]) props.box(navy,x,3,0,.47,6,.47)
+  props.box(navy,0,5.1,0,23.2,2.14,.64)
+  props.box(red,0,4.05,0,23.2,.19,.65)
   const sign=lettering('PAYENDA    /    GP',12,1.59)
   sign.position.set(0,5.1,.333)
   world.add(sign)
@@ -98,13 +112,8 @@ export function raceway(){
     props.box(navy,-28,6.5,10-j*10,.38,13,.38)
   }
   props.box(white,-22,13,-50,17,.49,136)
-  // Deterministic alpine backdrop
-  for(let i=0;i<140;i++){
-    const a=i*2.4,d=190+(i*71)%113,h=4+i%5,x=80+d*Math.cos(a),z=-80+d*Math.sin(a)
-    props.box('#755441',x,1,z,.45,2,.45)
-    props.add(new T.ConeGeometry(h*.41,h,6).translate(x,h*.5+1,z),i%2?'#246c4d':'#275745')
-    if(i<32) props.add(new T.ConeGeometry(123,36+(i*31)%92,7).translate(80+390*Math.cos(a),0,-80+390*Math.sin(a)),'#617f98')
-  }
-  world.add(ground.mesh(2,0),props.mesh(6,0))
-  return world
+  const update=scenery(world,props)
+  const sky=skyline()
+  world.add(asphalt(ground.mesh(2,0)),props.mesh(6,0),sky)
+  return {world,update,sky}
 }
