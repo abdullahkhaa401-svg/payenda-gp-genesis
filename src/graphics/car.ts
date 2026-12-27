@@ -5,6 +5,13 @@ import { paints, accents, frontSteering, type Car } from '../contracts.ts'
 const black='#121621',carbon='#282e39', white='#ffffff'
 const V=T.Vector3
 
+// Keep each decal parallel to its sidepod stripe, including both slopes.
+function sideStripe(side:number){
+  return new T.Matrix4().makeRotationY(.042*side)
+    .multiply(new T.Matrix4().makeRotationX(.155))
+    .setPosition(.801*side,.388,-.207)
+}
+
 function wheel(distant=false) {
   const b=new Batch()
   const disc=(r:number,w:number,c:string)=>b.add(new T.CylinderGeometry(r,r,w,24).rotateZ(Math.PI/2),c)
@@ -119,7 +126,7 @@ export function buildCar(){
     accent.add(new T.BoxGeometry(.048,.014,1.14).rotateX(-.175).translate(s*.029,.349,-1.955),white)
     accent.add(new T.BoxGeometry(.05,.018,.784).rotateX(-.17).translate(s*.11,.505,-1.04),white)
     accent.add(new T.BoxGeometry(.076,.024,.8).rotateX(.25).rotateY(-.13*s).translate(s*.666,.459,.397),white)
-    accent.add(new T.BoxGeometry(.027,.094,.51).rotateX(.155).rotateY(.042*s).translate(s*.801,.388,-.207),white)
+    accent.add(new T.BoxGeometry(.027,.094,.51).applyMatrix4(sideStripe(s)),white)
     accent.add(new T.BoxGeometry(.019,.085,.794).rotateX(.227).rotateY(-.131*s).translate(s*.766,.257,.415),white)
     for(let j=0;j<6;j++)
       fixed.add(new T.BoxGeometry(.131,.025,.024).rotateX(.255).rotateY(-s*.12).translate(s*.481,.539-j*.013,.088+j*.052),black)
@@ -157,9 +164,10 @@ export function buildCar(){
   wing.rotation.x=-Math.PI/2
   chassis.add(wing)
   for (const s of [-1,1]) {
-    const mark=lettering('AP27',1.08,.123)
-    mark.position.set(.823*s,.35,-.107)
+    const mark=lettering('AP27',1.14,.118)
+    mark.position.x=.016*s
     mark.rotation.y=Math.PI*s/2
+    mark.applyMatrix4(sideStripe(s))
     chassis.add(mark)
   }
   const badge=lettering('27',.44,.23)
