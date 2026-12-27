@@ -1,11 +1,22 @@
 # PAYENDA GP — GENESIS 2027
 
-Node 24. Run `npm ci`, then `npm run dev`. Visit http://localhost:5173 with WebGL 2. Spin and pause the tyre to check the fixed clock, Three.js scene and DOM controls. No race is implemented yet.
+نسخهٔ ۰٫۵ از بازی مسابقه‌ای سه‌بعدی با Three.js و TypeScript. برای اجرا از مرورگر مجهز به WebGL 2 و Node.js 24 استفاده کنید.
 
-Run `npm test` for the session contract. Run `npm run build` for strict type checking and production output. Stop dev before `npm run preview` since both bind 0.0.0.0 on strict port 5173. To run both, use `npm run preview -- --port 4173`.
+```sh
+npm ci
+npm run dev
+```
 
-Read AGENTS.md and prompts/ for parallel work. Use separate branches from foundation in independent checkouts. In a shared checkout keep the same branch and stage by path.
+نشانی اجرای محلی http://localhost:5173 است. برای ساخت و آزمایش نسخهٔ تولیدی از دستورهای زیر استفاده کنید.
 
-## Local integration
+```sh
+npm test
+npm run build
+npm run preview -- --port 4173
+```
 
-Clone the supplied bundle with `git clone -b main payenda.bundle payenda-local`. Inside that clone run `git merge --ff-only origin/foundation`. This targets the included main history. For a separately initialized project, review the files and import the foundation commit with git cherry-pick after fetching the bundle.
+در گاراژ رنگ خودرو، دوربین و حالت بازی را انتخاب کنید. مسابقه سه دور و زمان‌گیری انفرادی یک دور است. با کلیدهای جهت‌دار یا WASD و روی موبایل با دکمه‌های لمسی برانید. با بازگشت به گاراژ مسابقهٔ جاری پایان می‌یابد.
+
+## توسعه
+
+مالکیت فایل‌ها در AGENTS.md و قرارداد داده‌ها در src/contracts.ts تعریف شده‌اند. حلقهٔ اصلی در src/main.ts شبیه‌سازی را با گام ثابت یک‌شصتم ثانیه پیش می‌برد. بخش‌های گرافیک و رابط کاربری از یک وضعیت مشترک فقط‌خواندنی استفاده می‌کنند. دستورهای اولیهٔ هر بخش در prompts موجود است.
