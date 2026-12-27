@@ -11,6 +11,7 @@ export const cameras = ['chase','cockpit','hood','aerial'] as const
 export interface Car {
   readonly steer: number // radians, left positive
   readonly wheelSpin: number // around X, negative forward
+  readonly wheelAngles?: readonly number[] // front left, front right, rear left, rear right
   readonly rank: number // one-based
   readonly id: string
   readonly x: number
