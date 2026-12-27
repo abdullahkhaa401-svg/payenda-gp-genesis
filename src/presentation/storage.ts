@@ -1,30 +1,48 @@
-import { cameras, paints, type Settings } from '../contracts'
+import { cameras, defaults, paints, type Settings } from '../contracts'
 
-const key = 'payenda-v05'
+const key = 'payenda-v1'
 export interface Profile {
-  language: 'fa' | 'en'
-  settings: { -readonly [K in keyof Settings]?: Settings[K] }
+  settings: Settings
   race: number
   timeTrial: number
+  bestLap: number
 }
 
 export function restore(): Profile {
-  const profile: Profile = {language:'fa', settings:{}, race:0, timeTrial:0}
+  const profile: Profile = {settings:{...defaults}, race:0, timeTrial:0, bestLap:0}
   try {
     const data = JSON.parse(localStorage.getItem(key) || '{}')
-    if (data.language === 'en') profile.language = 'en'
-    for (const mode of ['race','timeTrial'] as const) {
-      if (Number.isFinite(data[mode]) && data[mode] > 0) profile[mode] = data[mode]
+    for (const name of ['race','timeTrial','bestLap'] as const) {
+      if (Number.isFinite(data[name]) && data[name] > 0) profile[name] = data[name]
     }
-    const {camera, paint, mode, volume} = data.settings || {}
-    if (cameras.includes(camera)) profile.settings.camera = camera
-    if (paints.includes(paint)) profile.settings.paint = paint
-    if (mode === 'race' || mode === 'timeTrial') profile.settings.mode = mode
-    if (Number.isFinite(volume) && volume >= 0 && volume <= 1) profile.settings.volume = volume
-  } catch { /* Private storage may be unavailable. */ }
+    const s = data.settings || {}
+    const inRange = (n:number,low=0,high=1) => Number.isFinite(n) && n>=low && n<=high
+    profile.settings = {
+      camera: cameras.includes(s.camera) ? s.camera : defaults.camera,
+      paint: paints.includes(s.paint) ? s.paint : defaults.paint,
+      mode: ['race','timeTrial','practice'].includes(s.mode) ? s.mode : defaults.mode,
+      quality: ['auto','low','medium','high'].includes(s.quality) ? s.quality : defaults.quality,
+      language: s.language === 'en' ? 'en' : 'fa',
+      shake: typeof s.shake === 'boolean' ? s.shake : defaults.shake,
+      fps: s.fps===30 ? 30 : 60,
+      engineVolume: inRange(s.engineVolume) ? s.engineVolume : defaults.engineVolume,
+      effectsVolume: inRange(s.effectsVolume) ? s.effectsVolume : defaults.effectsVolume,
+      volume: inRange(s.volume) ? s.volume : defaults.volume,
+      sensitivity: inRange(s.sensitivity,0.5,1.5) ? s.sensitivity : defaults.sensitivity,
+      garageAngle: 0
+    }
+  } catch { /* Storage can be unavailable in private browsing. */ }
   return profile
 }
 
 export function save(profile: Profile) {
   try { localStorage.setItem(key, JSON.stringify(profile)) } catch { /* Session only. */ }
 }
+
+export function clock(seconds: number) {
+  const ticks = Math.floor(seconds*100)
+  const pad = (n:number) => String(n).padStart(2,'0')
+  return pad(Math.floor(ticks/6000))+':'+pad(Math.floor(ticks/100)%60)+'.'+pad(ticks%100)
+}
+
+export const record = (seconds: number) => seconds ? clock(seconds) : '--:--.--'

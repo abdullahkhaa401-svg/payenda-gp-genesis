@@ -1,7 +1,7 @@
 * { box-sizing:border-box }
 body { margin:0; background:#08151d; color:white; font:700 16px Arial,"Noto Sans Arabic",sans-serif; overflow:hidden }
 canvas { position:fixed; inset:0; width:100%; height:100% }
-main { --hot:#ff542b; --pad:5vw; position:relative; height:100dvh; display:grid;
+main { --hot:#ff6034; --pad:5vw; position:relative; height:100dvh; display:grid;
   grid-template-rows:auto 1fr auto; padding:3vh var(--pad); user-select:none;
   background:linear-gradient(90deg,#020910f7,#02101bbd 29%,transparent 57%) }
 button,select,input { cursor:pointer; font:inherit; color:inherit; accent-color:var(--hot) }
@@ -11,7 +11,7 @@ header,.links,.modes,label,.summary,.paints,.race-tools,.metrics,.pedals { displ
 header strong { font:italic 1000 clamp(19px,2vw,30px) Arial; letter-spacing:-.055em; display:flex; align-items:center; text-shadow:0 2px 10px #0009 }
 header i { width:1.55em; height:.73em; background:repeating-linear-gradient(90deg,var(--hot) 0 23%,transparent 23% 33%); transform:skew(-28deg); margin-inline:6px }
 header button { min-height:40px; font-size:14px }
-section { grid-column:1; margin-right:auto; align-self:center; width:min(33vw,420px); display:grid; gap:12px; text-align:center }
+section { grid-column:1; margin-right:auto; align-self:center; width:clamp(284px,33vw,420px); display:grid; gap:12px; text-align:center }
 h1 { font:italic 1000 min(7.2vw,13vh,92px)/.85 Arial; margin:0 0 3vh; text-align:left; letter-spacing:-.075em; transform:scaleX(1.06); transform-origin:left }
 h1 i { color:var(--hot) }
 h2 { margin:0 0 1vh; font-size:clamp(22px,3vw,34px) }
@@ -47,7 +47,7 @@ meter { display:block; width:100% }
 .pedals button.held { background:var(--hot); color:black }
 @media (any-pointer:coarse),(max-width:760px) { .pedals { display:flex } }
 @media (max-width:760px) {
-  .dash { bottom:15vh; padding:4px 9px }
+  .dash { bottom:max(15vh,60px); padding:4px 9px }
   .dash b { font-size:18px }
   .metrics { gap:10px; padding:5px 7px; font-size:10px }
   .metrics b { font-size:14px }
@@ -72,7 +72,7 @@ meter { display:block; width:100% }
 }
 @media (orientation:landscape) and (max-height:540px) {
   footer { display:none }
-  section { width:max(38vw,224px); gap:5px }
+  section { width:max(38vw,252px); gap:5px }
   h1 { font-size:5vw; transform:none }
   h1 br { display:none }
   h1 i { margin-left:.15em }
@@ -91,3 +91,82 @@ meter { display:block; width:100% }
 .cam { position:relative }
 .cam::before { width:21px; height:14px; border:2px solid white; border-radius:4px }
 .cam::after { position:absolute; inset:0; width:7px; height:7px; border:2px solid white; border-radius:50% }
+
+/* Menu and car configuration */
+body { color-scheme:dark; overscroll-behavior:none }
+main:not(.racing) {
+  padding:max(3vh,env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right))
+    max(3vh,env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left));
+  overflow:auto
+}
+header small { margin-right:auto; color:#e6e9ec; font:700 11px monospace; letter-spacing:.08em;
+  border-left:1px solid #ffffff70; padding-left:12px; text-shadow:0 2px 4px #000 }
+header button,.links button:not(.primary) { background:linear-gradient(135deg,#203041d9,#0c151fe6) }
+button { transition:filter .15s,transform .14s,border-color .15s }
+button:hover { filter:brightness(1.17) }
+button:active { transform:scale(.975) }
+button:focus:not(:focus-visible) { outline:none }
+.modes { border-bottom:0; background:#08111ac2; border-radius:5px }
+.modes button { padding:0 .2em; font-size:clamp(12px,1.2vw,16px) }
+.modes .on { background:linear-gradient(#ffffff09,#ff603432); color:#ffb49f }
+.details { padding:2px 0; font-weight:500 }
+.primary,.primary:hover { background:linear-gradient(110deg,#ff8652,var(--hot) 60%,#ff4d1a);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%) }
+.primary:focus-visible { box-shadow:inset 0 0 0 3px white }
+.primary span { display:inline-block; transform:skew(-25deg); background:currentColor; width:5px; height:.8em; box-shadow:8px 0 currentColor; margin:0 15px }
+footer::before { content:""; display:inline-block; height:2px; width:34px; background:var(--hot); margin:0 8px 4px 0 }
+main[data-panel=options] { background:linear-gradient(130deg,#040d16f5,#08101cd9) }
+main[data-panel=options] section { margin:auto; width:min(100%,490px); min-height:0; align-self:center }
+.settings { max-height:calc(100dvh - 235px); min-height:112px; overflow-y:auto; padding-inline:8px;
+  scrollbar-color:var(--hot) transparent; overscroll-behavior:contain }
+.settings label { border-bottom:1px solid #ffffff21; min-height:47px; padding-block:4px; font-size:14px }
+.settings select { width:49%; min-height:36px }
+.settings input { width:49%; min-height:30px }
+.settings input[type=checkbox] { width:22px; height:22px }
+.settings p { padding:10px; line-height:1.8 }
+[data-action=defaults] { padding:0 .3em }
+.summary { border-bottom:1px solid #ffffff26; padding-bottom:6px }
+[data-panel=garage] h2 { font:italic 1000 clamp(28px,5vw,65px)/1 Arial; color:var(--hot); letter-spacing:-.05em }
+[data-panel=garage] label { margin-bottom:8px }
+@media (prefers-reduced-motion:no-preference) {
+  section { animation:enter .22s ease-out }
+  @keyframes enter { from {opacity:.6; transform:translateY(5px)} }
+}
+
+/* HUD and safe areas */
+.race { inset:max(3vh,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right))
+  max(3vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left)) }
+.race-tools svg { display:block; margin:auto; pointer-events:none }
+.splits { position:absolute; top:73px; left:0; background:#040f1ecc; padding:5px 10px;
+  font-size:12px; line-height:1.6; min-width:158px; border-left:3px solid #ffffff63 }
+.splits div:not([hidden]) { display:flex; justify-content:space-between; align-items:center; gap:8px }
+.notice { position:absolute; top:23%; left:50%; transform:translateX(-50%); padding:3px 14px;
+  background:#b52212ec; font-size:18px; white-space:nowrap; border-radius:5px }
+.notice:empty { display:none }
+.notice.count,.notice.green { font-size:clamp(28px,5vw,54px); top:26%; padding:2px 18px }
+.notice.green { background:#0a8157e6 }
+.notice.invalid { top:auto; bottom:23%; background:#06101baa; font-size:12px }
+.pedals button { border-radius:12px; outline:none; border:1px solid #ffffff6b; font-size:clamp(13px,2vw,18px) }
+.pedals [data-key=gas] { border-bottom:4px solid #49eabb }
+.pedals [data-key=brake] { border-bottom:4px solid #ff6548 }
+.race-tools button,.pedals button { -webkit-tap-highlight-color:transparent }
+@media (max-width:760px),(max-height:540px) {
+  .metrics { gap:10px; padding:4px 8px; font-size:10px; height:47px }
+  .metrics b { font-size:14px }
+  .splits { top:50px; font-size:11px; padding:2px 5px; min-width:134px }
+  .race-tools { gap:5px }
+  .race-tools button { width:42px; min-height:42px }
+}
+@media (max-width:380px) {
+  .metrics { gap:6px; padding:4px 5px }
+  .metrics b { font-size:12px }
+  .details { font-size:12px }
+  header small { font-size:10px }
+}
+@media (orientation:landscape) and (max-height:540px) {
+  .settings { max-height:calc(100dvh - 160px) }
+  .paints { margin:4px }
+  [data-panel=garage] h2 { font-size:25px }
+  .dash { bottom:0 }
+  .pedals button { width:12vw }
+}
