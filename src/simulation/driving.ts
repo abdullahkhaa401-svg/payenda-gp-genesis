@@ -3,7 +3,7 @@ import { angle, asphalt, clamp, margin, project, sample } from './track.ts'
 
 export type Driver = { -readonly [P in keyof Car]: Car[P] } & {
   wheelAngles:number[]
-  reverseHold:number, stuck:number, monitor:number,
+  exitAngle:number, exitTime:number, reverseHold:number, stuck:number, monitor:number,
   distance:number, nextGate:number, finish:number, drift:number, lane:number
 }
 
@@ -13,52 +13,21 @@ export function grid(count:number): Driver[] {
     const lane = count === 1 ? 0 : i%2 ? 2.4 : -2.4
     return {
       id:i ? 'ai-'+i : 'player', rank:i+1, lane, distance, ...sample(distance,lane),
-      reverseHold:0, stuck:0, monitor:distance, angularSpeed:0, acceleration:0,
+      exitAngle:0, exitTime:0, reverseHold:0, stuck:0, monitor:distance, angularSpeed:0, acceleration:0,
       roll:0, pitch:0, suspension:0, slip:0, impact:0, offTrack:false, gap:0,
       throttle:0, brake:0, speed:0, drift:0, steer:0, wheelSpin:0, wheelAngles:[0,0,0,0], rpm:1200, gear:1, lap:1, nextGate:1, finish:0
     }
   })
 }
 
-export function pilot(car:Driver, field:Driver[], skill:number): Drive {
-  const ahead = 9 + car.speed*0.38
-  let lane = car.lane
-  let target = car.finish ? 18 : 44 + 5*skill
-  for (const other of field) {
-    if (other===car || other.finish) continue
-    const dx=other.x-car.x, dz=other.z-car.z
-    const front = -Math.sin(car.yaw)*dx - Math.cos(car.yaw)*dz
-    const side = Math.cos(car.yaw)*dx - Math.sin(car.yaw)*dz
-    if (Math.abs(front)<4.5 && Math.abs(side)<3) {
-      lane = side>0 ? -2.8 : 2.8
-      break
-    }
-    if (front>=4.5 && front<21 && Math.abs(side)<2.4 && other.speed+1<car.speed) {
-      const road=project(other)
-      const lateral = (other.x-road.x)*Math.cos(road.yaw) - (other.z-road.z)*Math.sin(road.yaw)
-      lane = lateral>0 ? -2.4 : 2.4
-
-      if (front<9) target = Math.min(target,Math.max(8,other.speed-1))
-    }
-  }
-  const to = sample(car.distance+ahead,lane)
-  const error = angle(Math.atan2(car.x-to.x,car.z-to.z)-car.yaw)
-  const bend = Math.abs(angle(sample(car.distance+ahead+car.speed*0.72).yaw - car.yaw))
-  if (bend>0.4 || Math.abs(error)>0.35) target = Math.min(target,22+skill*3)
-  return {
-    type:'drive', steer:clamp(error*2.6,-1,1),
-    throttle:clamp((target-car.speed)*0.55)*skill,
-    brake:clamp((car.speed-target)*0.28)
-  }
-}
+export { pilot } from './opponents.ts'
 
 // AP27 hub spacing and rolling radius in metres.
 const halfTrack=0.83, wheelbase=2.955, radius=0.35
 
-export function drive(car:Driver, input:Drive, dt:number, sensitivity=1) {
+export function drive(car:Driver, input:Drive, dt:number, sensitivity=1, surface=project(car).offset) {
   const smooth = (rate:number) => 1-Math.exp(-rate*dt)
   const before = car.speed
-  const surface = project(car).offset
   const grip = (surface>asphalt ? 0.58 : 1)*(1-0.18*car.slip)
   car.impact *= Math.exp(-7*dt)
   car.throttle += (input.throttle-car.throttle)*smooth(18)
@@ -78,11 +47,20 @@ export function drive(car:Driver, input:Drive, dt:number, sensitivity=1) {
   const abs = Math.abs(speed)
   const maxSteer = 0.50/(1 + abs*0.037)
   car.steer += (input.steer*maxSteer*sensitivity-car.steer)*smooth(12)
-  const rate = clamp(speed*Math.tan(car.steer)/wheelbase,-1.58,1.58)*Math.sqrt(grip)
+  let rate = clamp(speed*Math.tan(car.steer)/wheelbase,-1.58,1.58)*Math.sqrt(grip)
+  // Bias the chassis away from the barrier briefly instead of snapping its yaw.
+  if (car.exitTime>0) {
+    const exit = clamp(angle(car.exitAngle-car.yaw)*8,-4.5,4.5)
+    const blend = clamp(car.exitTime*8)*clamp(abs/0.6)
+    rate += (exit-rate)*blend
+    car.exitTime -= dt
+  }
   car.angularSpeed=rate
   car.yaw += rate*dt
   // Lateral momentum persists under hard steering and braking.
-  car.drift += (speed*rate - (10-3*car.brake)*grip*car.drift)*dt
+  const correcting = Math.sign(input.steer)!==Math.sign(car.drift) || Math.abs(input.steer)<0.12
+  const damping = (10-3*car.brake)*grip + (correcting ? 6*car.slip : 0)
+  car.drift += (speed*rate - damping*car.drift)*dt
   car.drift = clamp(car.drift,-abs*0.5,abs*0.5)
   car.x += (-Math.sin(car.yaw)*speed + Math.cos(car.yaw)*car.drift)*dt
   car.z += (-Math.cos(car.yaw)*speed - Math.sin(car.yaw)*car.drift)*dt
@@ -135,15 +113,21 @@ export function contact(a:Driver,b:Driver, held=false) {
 
 export function barrier(car:Driver, road=project(car)) {
   car.offTrack=road.offset>asphalt
-  if (road.offset>margin) {
+  // Allow for the axle nearest the wall, even when broadside.
+  const limit = margin-1.1*Math.abs(Math.sin(car.yaw-road.yaw))
+  if (road.offset>limit) {
     const nx=(car.x-road.x)/road.offset, nz=(car.z-road.z)/road.offset
-    car.x=road.x + nx*(margin-0.08)
-    car.z=road.z + nz*(margin-0.08)
+    car.x=road.x + nx*(limit-0.08)
+    car.z=road.z + nz*(limit-0.08)
     const normal = Math.sign(car.speed)*(-Math.sin(car.yaw)*nx-Math.cos(car.yaw)*nz)
     car.impact=Math.max(car.impact,clamp(Math.abs(car.speed)*normal/24))
-    car.speed *= 1-0.52*Math.max(0,normal)
+    if (car.exitTime<=0) car.speed *= 1-0.58*Math.max(0,normal)
     car.drift=0
-    if (normal>0) car.yaw += clamp(angle(road.yaw-car.yaw),-0.25,0.25)
+    if (normal>0 && car.exitTime<=0) {
+      const side = Math.sign(nx*Math.cos(road.yaw)-nz*Math.sin(road.yaw))
+      car.exitAngle=road.yaw+side*Math.sign(car.speed)*0.19
+      car.exitTime=0.35+Math.abs(angle(car.exitAngle-car.yaw))/4.5
+    }
   }
   return road.s
 }

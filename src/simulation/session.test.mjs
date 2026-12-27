@@ -197,3 +197,29 @@ for(const mode of ['practice','timeTrial']) test(mode+' recovery cannot earn a r
   assert.equal(sim.step(0).valid,true)
   sim.dispose()
 })
+
+test('head-on wall contact redirects gradually and returns to asphalt under power',()=>{
+  for (const side of [-1,1]) {
+    const [car]=grid(1)
+    Object.assign(car,{x:side*9.85,z:-90,speed:30,yaw:-side*Math.PI/2})
+    for (let i=0;i<180;i++) {
+      const yaw=car.yaw
+      drive(car,gas,1/60)
+      barrier(car)
+      assert.ok(Math.abs(car.yaw-yaw)<0.08)
+      assert.ok(Math.abs(car.x)<=margin)
+    }
+    assert.equal(car.offTrack,false)
+    assert.ok(car.speed>10)
+  }
+})
+
+test('driver profiles and safe passing differ from free running',async()=>{
+  const {pilot}=await import('./driving.ts')
+  const [slow,fast,cautious]=grid(3)
+  Object.assign(fast,{distance:50,z:-50,x:2.4,yaw:0,speed:30})
+  Object.assign(slow,{distance:62,z:-62,x:2.4,yaw:0,speed:10})
+  assert.ok(pilot(fast,[fast,slow],1).steer>pilot(fast,[fast],1).steer)
+  for (const c of [fast,cautious]) Object.assign(c,{distance:185,z:-185,yaw:0,speed:24})
+  assert.notEqual(pilot(fast,[fast],1).throttle,pilot(cautious,[cautious],1).throttle)
+})
