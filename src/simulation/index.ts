@@ -84,8 +84,8 @@ export function createSimulation(): Simulation {
       }
       return {
         phase, elapsed, settings, totalLaps:totalLaps(), lapTime:elapsed-lapStart, bestLap,
-        cars:cars.map(({id,x,z,yaw,speed,steer,wheelSpin,gear,rpm,lap,rank})=>
-          ({id,x,z,yaw,speed,steer,wheelSpin,gear,rpm,lap,rank}))
+        cars:cars.map(({id,x,z,yaw,speed,steer,wheelSpin,wheelAngles,gear,rpm,lap,rank})=>
+          ({id,x,z,yaw,speed,steer,wheelSpin,wheelAngles:[...wheelAngles],gear,rpm,lap,rank}))
       }
     },
     dispose:input.dispose

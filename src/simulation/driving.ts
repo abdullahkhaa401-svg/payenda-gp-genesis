@@ -2,6 +2,7 @@ import type { Car, Drive } from '../contracts.ts'
 import { angle, clamp, margin, project, sample } from './track.ts'
 
 export type Driver = { -readonly [P in keyof Car]: Car[P] } & {
+  wheelAngles:number[]
   distance:number, nextGate:number, finish:number, drift:number, lane:number
 }
 
@@ -11,7 +12,7 @@ export function grid(count:number): Driver[] {
     const lane = count === 1 ? 0 : i%2 ? 2.4 : -2.4
     return {
       id:i ? 'ai-'+i : 'player', rank:i+1, lane, distance, ...sample(distance,lane),
-      speed:0, drift:0, steer:0, wheelSpin:0, rpm:1200, gear:1, lap:1, nextGate:1, finish:0
+      speed:0, drift:0, steer:0, wheelSpin:0, wheelAngles:[0,0,0,0], rpm:1200, gear:1, lap:1, nextGate:1, finish:0
     }
   })
 }
@@ -48,6 +49,9 @@ export function pilot(car:Driver, field:Driver[], skill:number): Drive {
   }
 }
 
+// AP27 hub spacing and rolling radius in metres.
+const halfTrack=0.83, wheelbase=2.955, radius=0.35
+
 export function drive(car:Driver, input:Drive, dt:number) {
   const grip = project(car).offset>margin-0.6 ? 0.68 : 1
   const straight = (13*input.throttle*(1-input.brake)-25*input.brake)*grip
@@ -56,13 +60,20 @@ export function drive(car:Driver, input:Drive, dt:number) {
   const speed = car.speed
   const maxSteer = 0.50/(1 + speed*0.037)
   car.steer += (input.steer*maxSteer-car.steer)*(1-Math.exp(-12*dt))
-  const rate = clamp(speed*Math.tan(car.steer)/3.05,-1.58,1.58)
+  const rate = clamp(speed*Math.tan(car.steer)/wheelbase,-1.58,1.58)
   car.yaw += rate*dt
   // Lateral momentum persists under hard steering and braking.
   car.drift += (speed*rate - (10-3*input.brake)*grip*car.drift)*dt
   car.x += (-Math.sin(car.yaw)*speed + Math.cos(car.yaw)*car.drift)*dt
   car.z += (-Math.cos(car.yaw)*speed - Math.sin(car.yaw)*car.drift)*dt
-  car.wheelSpin -= speed*dt/0.34
+  // Each front hub sweeps a wider arc than the corresponding rear hub.
+  const left = speed-rate*halfTrack, right = speed+rate*halfTrack
+  const cross = rate*wheelbase
+  car.wheelAngles[0] -= Math.hypot(left,cross)*dt/radius
+  car.wheelAngles[1] -= Math.hypot(right,cross)*dt/radius
+  car.wheelAngles[2] -= left*dt/radius
+  car.wheelAngles[3] -= right*dt/radius
+  car.wheelSpin -= speed*dt/radius
   car.gear = Math.min(7,1+Math.floor(speed/9))
   car.rpm = Math.round(1200 + 4300*Math.min(1,speed/9) + 610*(speed%9))
 }

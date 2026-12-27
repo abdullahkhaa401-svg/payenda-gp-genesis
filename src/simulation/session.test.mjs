@@ -82,3 +82,18 @@ test('launch brake holds until accelerator input while rivals move around the pl
   assert.ok(field.slice(1).every(c=>c.z < -20))
   sim.dispose()
 })
+
+test('straight rolling and four independent tyre arcs in left and right turns',()=>{
+  for (const steer of [-1,1]) {
+    const sim = start('timeTrial')
+    sim.command({type:'drive',steer:0,throttle:1,brake:0})
+    const straight = sim.step(1).cars[0]
+    assert.deepEqual(straight.wheelAngles,Array(4).fill(straight.wheelSpin))
+    sim.command({type:'drive',steer,throttle:1,brake:0})
+    const [fl,fr,rl,rr] = sim.step(0.3).cars[0].wheelAngles
+    assert.ok(fl < rl && fr < rr)
+    assert.ok((fl-fr)*steer > 0 && (rl-rr)*steer > 0)
+    assert.deepEqual(straight.wheelAngles,Array(4).fill(straight.wheelSpin))
+    sim.dispose()
+  }
+})
