@@ -8,17 +8,18 @@ let distance = 0
 const segments = circuit.points.map(([x,z], i, path) => {
   const [x2,z2] = path[(i+1)%path.length]
   const length = Math.hypot(x2-x,z2-z)
-  const segment = { x,z,start:distance,length,dx:(x2-x)/length,dz:(z2-z)/length }
+  const segment = { x,z,start:distance,length,yaw:Math.atan2(x-x2,z-z2),dx:(x2-x)/length,dz:(z2-z)/length }
   distance += length
   return segment
 })
 export const length = distance
-export const margin = circuit.width/2 - 1.12
+export const asphalt = circuit.width/2
+export const margin = circuit.barrier - 1.12
 
 export function sample(s:number, lane=0) {
   s = ((s % length) + length) % length
-  const {x,z,dx,dz,start} = segments.find(seg => s < seg.start + seg.length) ?? segments[0]
-  return {x:x + (s-start)*dx - lane*dz, z:z + (s-start)*dz + lane*dx, yaw:Math.atan2(-dx,-dz)}
+  const {x,z,dx,dz,start,yaw} = segments.find(seg => s < seg.start + seg.length) ?? segments[0]
+  return {x:x + (s-start)*dx - lane*dz, z:z + (s-start)*dz + lane*dx, yaw}
 }
 
 export function project(point:Point) {
@@ -32,7 +33,7 @@ export function project(point:Point) {
       x=px
       z=pz
       s=seg.start + along
-      yaw=Math.atan2(-seg.dx,-seg.dz)
+      yaw=seg.yaw
     }
   }
   return { x,z,s,yaw,offset:Math.sqrt(best) }
@@ -44,8 +45,8 @@ export function progress(previous:number, s:number) {
 }
 
 // Each track vertex must be passed in sequence before the line counts.
-export function checkpoint(next:number, travelled:number) {
+export function checkpoint(next:number, travelled:number, before=0) {
   const threshold = segments[next]?.start ?? length
-  return travelled >= threshold ? next+1 : next
+  return before < threshold && travelled >= threshold ? next+1 : next
 }
 export const lastGate = segments.length
