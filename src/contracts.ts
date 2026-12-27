@@ -6,7 +6,12 @@ export const circuit = {
            [160,20],[120,60],[40,60],[0,20]]
 } as const
 
+export const paints = ['#ff5024','#00bda4','#425cff','#ffbe17'] as const
+export const cameras = ['chase','cockpit','hood','aerial'] as const
 export interface Car {
+  readonly steer: number // radians, left positive
+  readonly wheelSpin: number // around X, negative forward
+  readonly rank: number // one-based
   readonly id: string
   readonly x: number
   readonly z: number
@@ -18,19 +23,29 @@ export interface Car {
 }
 
 export interface Settings {
-  readonly camera: 'chase' | 'cockpit'
+  readonly camera: typeof cameras[number]
+  readonly mode: 'race' | 'timeTrial'
   readonly paint: string // CSS hex
   readonly volume: number // 0..1
 }
 
 export interface Frame {
+  readonly lapTime: number
+  readonly bestLap: number // zero until a completed lap
+  readonly totalLaps: number
   readonly phase: 'garage' | 'racing' | 'paused' | 'finished'
   readonly cars: readonly Car[] // player first, then AI
   readonly elapsed: number
   readonly settings: Settings
 }
 
-export type Command = 'start' | 'pause' | 'resume' | 'reset' | Partial<Settings>
+export interface Drive {
+  type: 'drive'
+  steer: number // -1..1, left positive
+  throttle: number // 0..1
+  brake: number // 0..1
+}
+export type Command = Drive | 'start' | 'pause' | 'resume' | 'reset' | Partial<Settings>
 export interface Simulation {
   command(action: Command): void
   step(seconds: number): Frame
