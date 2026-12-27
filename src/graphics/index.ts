@@ -111,7 +111,7 @@ export function createGraphics(canvas:HTMLCanvasElement): View {
         const portrait=camera.aspect<1
         camera.fov=32
         camera.position.set(5.8,2.12,-4.58)
-          .multiplyScalar(Math.max(.82,(portrait?1.21:2.14)/camera.aspect))
+          .multiplyScalar(Math.max(.82,(portrait?1.38:2.22)/camera.aspect))
         camera.lookAt(0,.49,0)
         camera.setViewOffset(innerWidth,innerHeight,portrait?0:-.186*innerWidth,portrait?.17*innerHeight:0,innerWidth,innerHeight)
       } else {
