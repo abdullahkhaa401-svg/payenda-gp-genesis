@@ -1,12 +1,16 @@
 """Run against Vite using python and playwright with Chromium installed."""
 from playwright.sync_api import sync_playwright
+from os import getenv
+
+fixture = getenv('PAYENDA_DEV_URL','http://localhost:5173').rstrip('/') + '/fixture'
+
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
-    page = browser.new_page(has_touch=True, viewport={"width":360,"height":640})
-    page.route('http://localhost:5173/fixture', lambda route: route.fulfill(
+    page = browser.new_page(has_touch=True, reduced_motion="reduce", viewport={"width":360,"height":640})
+    page.route(fixture, lambda route: route.fulfill(
         content_type='text/html',body='<meta charset="utf-8"><main></main>'))
-    page.goto('http://localhost:5173/fixture')
+    page.goto(fixture)
     page.set_default_timeout(15000)
     errors=[]
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -29,17 +33,19 @@ with sync_playwright() as p:
         render('garage')
 
     page.evaluate('''() => {
-      window.contexts=[]
+      window.contexts=[]; window.voices=0
       window.AudioContext=class extends AudioContext {
         constructor() {super();contexts.push(this)}
+        createOscillator() { voices++; return super.createOscillator() }
       }
     }''')
     mount()
     assert page.evaluate('contexts.length') == 0
     assert page.locator('main').get_attribute('dir')=='rtl'
-    for width,height in [(320,568),(812,375),(1440,900),(360,640)]:
+    assert page.locator('.site').get_attribute('href')=='./'
+    for width,height in [(320,568),(568,320),(812,375),(1440,900),(360,640)]:
         page.set_viewport_size(dict(width=width,height=height))
-        assert page.evaluate("""() => Array.from(document.querySelectorAll('button')).every(el=>{
+        assert page.evaluate("""() => Array.from(document.querySelectorAll('button,a')).every(el=>{
           const box=el.getBoundingClientRect()
           return box.right<=innerWidth && box.x>=0 && box.bottom<=innerHeight && box.y>=0
         })""")
@@ -71,7 +77,7 @@ with sync_playwright() as p:
     page.evaluate('frame.countdown=3')
     render('racing')
     assert page.locator('.notice').inner_text()=='3'
-    for width,height in [(320,568),(800,360),(360,640)]:
+    for width,height in [(320,568),(568,320),(800,360),(360,640)]:
         page.set_viewport_size(dict(width=width,height=height))
         assert page.evaluate('''() => {
           const box=name=>document.querySelector(name).getBoundingClientRect()
@@ -82,6 +88,16 @@ with sync_playwright() as p:
     page.evaluate('frame.countdown=0;frame.wrongWay=true')
     render('racing')
     assert page.locator('.notice').inner_text()=='Wrong way'
+    page.wait_for_timeout(550)
+    # Count actual Web Audio voices for a shift and a steady frame.
+    before = page.evaluate('voices')
+    page.evaluate('frame.elapsed+=1; frame.cars[0].gear=3; frame.cars[0].rpm=13500')
+    render('racing')
+    render('racing')
+    assert page.evaluate('voices') == before+1
+    assert page.locator('.rpm.redline').get_attribute('aria-valuenow')=='13500'
+    assert page.locator('.dash b').last.inner_text()=='3'
+    page.evaluate('frame.elapsed=107')
     page.keyboard.press('r')
     assert page.evaluate('commands.at(-1)')=='recover'
     action('recover')
@@ -96,10 +112,23 @@ with sync_playwright() as p:
     assert page.evaluate('commands.at(-1)')==dict(type='drive',steer=1,brake=0,throttle=1)
     session.send('Input.dispatchTouchEvent',dict(type='touchCancel',touchPoints=[]))
     page.wait_for_function("commands.at(-1).steer===0 && commands.at(-1).throttle===0")
-    page.keyboard.press('Escape')
-    assert page.evaluate('commands.at(-1)')=='pause'
-    render('paused')
-    action('resume')
+    for how in ['blur','pagehide','pause','Escape']:
+        session.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=points[:1]))
+        page.wait_for_function("commands.at(-1).throttle===1")
+        if how=='Escape':
+            page.keyboard.press('Escape')
+        elif how=='pause':
+            page.locator('[data-action=pause]').dispatch_event('click')
+        else:
+            page.evaluate("name=>window.dispatchEvent(new Event(name))",how)
+        assert page.evaluate("commands.filter(cmd=>cmd.type==='drive').at(-1)") == dict(
+            type='drive',steer=0,brake=0,throttle=0)
+        session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        if how!='blur':
+            assert page.evaluate('commands.at(-1)')=='pause'
+            render('paused')
+            action('resume')
+            render('racing')
     render('finished')
     assert '01:47.00' in page.locator('main').inner_text()
     page.evaluate('ui.dispose()')

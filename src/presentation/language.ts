@@ -1,4 +1,7 @@
 const text = {
+  site:['بازگشت به سایت','Back to site'],
+  display:['تصویر و زبان','Display & language'], mix:['صدا و کنترل','Sound & controls'],
+  gear:['دنده','Gear'], speed:['سرعت','Speed'], offTrack:['خروج از مسیر','Off track'],
   lang:['EN','فارسی'], language:['زبان','Language'], back:['بازگشت','Back'],
   options:['تنظیمات','Settings'], garage:['گاراژ','Garage'], exit:['منوی اصلی','Main menu'],
   start:['شروع مسابقه','Start race'], startTrial:['شروع زمان‌گیری','Start time trial'], startPractice:['شروع تمرین','Start practice'],

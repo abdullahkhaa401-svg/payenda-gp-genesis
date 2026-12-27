@@ -1,3 +1,4 @@
+import { icon } from './marks'
 import type { Frame } from '../contracts'
 import { clock, record } from './storage'
 import type { Translate } from './language'
@@ -9,16 +10,17 @@ export function createHud(root: HTMLElement,t: Translate) {
     <div>${t('lapTime')}<b></b></div></div>
     <div class="splits"><div>${t('best')} <b></b></div><div>${t('gap')} <b></b></div></div>
     <div class="race-tools">
-      <button data-action="recover" aria-label="${t('recover')}" title="${t('recover')}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a8 8 0 1 1 1 7M4 4v7h7" stroke="currentColor" fill="none" stroke-width="2.6"/></svg></button>
-      <button data-action="camera" class="cam" aria-label="${t('camera')}"></button>
-      <button data-action="pause" aria-label="${t('pause')}"></button>
+      ${(['recover','camera','pause'] as const).map(name =>
+        `<button data-action="${name}" aria-label="${t(name)}" title="${t(name)}">${icon(name)}</button>`).join('')}
     </div>
     <div class="notice" role="status"></div>
-    <div class="dash"><b></b> km/h <b></b><meter min="0" max="15000" aria-label="RPM"></meter></div>
-    <div class="pedals">${controls.map(key=>`<button data-key="${key}" aria-label="${t(key)}">${key==='left'||key==='right'?'':t(key)}</button>`).join('')}</div>
+    <div class="dash"><b aria-label="${t('speed')}"></b><span>km/h</span><b aria-label="${t('gear')}"></b>
+      <div class="rpm" role="meter" aria-label="RPM" aria-valuemin="0" aria-valuemax="15000"><i></i></div></div>
+    <div class="pedals">${controls.map(key=>`<button data-key="${key}" aria-label="${t(key)}">${key==='left'||key==='right'?icon(key):t(key)}</button>`).join('')}</div>
   </div>`
   const [pos,lap,time,best,gap,speed,gear] = root.querySelectorAll('b')
-  const meter = root.querySelector('meter')!
+  const meter = root.querySelector<HTMLElement>('.rpm')!
+  const fill = meter.querySelector('i')!
   const notice = root.querySelector<HTMLElement>('.notice')!
   const write = (el:HTMLElement,text:string) => { if(el.textContent !== text) el.textContent = text }
   let last = -1
@@ -26,10 +28,10 @@ export function createHud(root: HTMLElement,t: Translate) {
     const car = frame.cars[0]
     const count = Math.ceil(frame.countdown)
     const go = frame.settings.mode!=='practice' && frame.elapsed<0.85 && !count
-    const message = count ? String(count) : go ? t('go') : frame.wrongWay ? t('wrong') : frame.valid?'':t('pit')
+    const message = count ? String(count) : go ? t('go') : frame.wrongWay ? t('wrong') : car.offTrack ? t('offTrack') : frame.valid?'':t('pit')
     if (notice.textContent!==message) {
       notice.textContent = message
-      notice.className = 'notice '+(count?'count':go?'green':frame.wrongWay?'warn':'invalid')
+      notice.className = 'notice '+(count?'count':go?'green':frame.wrongWay || car.offTrack?'warn':'invalid')
     }
     if (frame.elapsed-last<0.04) return
     last = frame.elapsed
@@ -41,6 +43,9 @@ export function createHud(root: HTMLElement,t: Translate) {
     write(gap,'+'+car.gap.toFixed(2))
     write(speed,String(Math.round(Math.abs(car.speed)*3.6)))
     write(gear,car.gear<0?'R':String(car.gear||'N'))
-    meter.value = car.rpm
+    const rpm=Math.min(15000,Math.round(car.rpm))
+    meter.setAttribute('aria-valuenow',String(rpm))
+    fill.style.transform='scaleX('+rpm/15000+')'
+    meter.classList.toggle('redline', rpm>13000)
   }
 }

@@ -1,3 +1,4 @@
+import { icon,logo } from './marks'
 import { cameras, defaults, paints, type Command, type Frame, type Settings, type View } from '../contracts'
 import { engine } from './audio'
 import { restore, save } from './storage'
@@ -23,8 +24,12 @@ export function createPresentation(root: HTMLElement, send:(action:Command)=>voi
   }
   function release() {
     if (!touches.size) return
-    touches.forEach(el => el.classList.remove('held'))
+    const previous=[...touches]
     touches.clear()
+    for (const [id,el] of previous) {
+      el.classList.remove('held')
+      if (el.hasPointerCapture(id)) el.releasePointerCapture(id)
+    }
     drive()
   }
   function draw() {
@@ -38,10 +43,13 @@ export function createPresentation(root: HTMLElement, send:(action:Command)=>voi
       hud = createHud(root,t)
     } else {
       hud = undefined
-      root.innerHTML = `<header dir="ltr"><strong><i></i>PAYENDA GP</strong>
-        <small>1.0 RC</small>${button('lang',t('lang'))}</header>
+      root.innerHTML = `<header dir="ltr"><strong>${logo}PAYENDA GP</strong>
+        <small>1.0 RC2</small>
+        ${frame.phase==='garage' && panel==='home' ?
+          `<a class="site" href="./" dir="${root.dir}" aria-label="${t('site')}" title="${t('site')}">${icon('left')}<span>${t('site')}</span></a>` : ''}
+        ${button('lang',icon('lang')+t('lang'))}</header>
         <section>${content(panel,frame,profile,t)}</section>
-        <footer dir="ltr">PAYENDA RACING &nbsp; / &nbsp; AP27</footer>`
+        <footer dir="ltr">PAYENDA RACING <span>AP27</span></footer>`
       if (focus) (root.querySelector<HTMLButtonElement>(`[data-action="${focus}"]`) ||
         root.querySelector<HTMLButtonElement>('section button'))?.focus({preventScroll:true})
     }
@@ -60,6 +68,7 @@ export function createPresentation(root: HTMLElement, send:(action:Command)=>voi
   root.addEventListener('click', event => {
     const action = (event.target as Element).closest('button')?.dataset.action
     if (!action) return
+    if (action==='pause' || action==='reset') release()
     audio.interact(profile.settings)
     switch(action) {
       case 'lang': change({language:profile.settings.language==='fa'?'en':'fa'}); break
@@ -85,7 +94,11 @@ export function createPresentation(root: HTMLElement, send:(action:Command)=>voi
     if (el instanceof HTMLInputElement) {
       if (el.name==='shake') change({shake:el.checked})
       else if (el.name==='garageAngle') change({garageAngle:el.valueAsNumber*Math.PI/180})
-      else change({[el.name]:el.valueAsNumber/100})
+      else {
+        change({[el.name]:el.valueAsNumber/100})
+        const output=el.closest('label')?.querySelector('output')
+        if(output) output.value=el.value+'%'
+      }
     }
     if (el instanceof HTMLSelectElement) {
       change({[el.name]:el.name==='fps'?Number(el.value):el.value})
@@ -94,7 +107,7 @@ export function createPresentation(root: HTMLElement, send:(action:Command)=>voi
   },{signal})
   root.addEventListener('pointerdown', event => {
     const el = event.target as HTMLElement
-    if (!el.dataset.key) return
+    if (!el.dataset.key || frame.phase!=='racing') return
     event.preventDefault()
     el.setPointerCapture(event.pointerId)
     touches.set(event.pointerId, el)
@@ -112,6 +125,11 @@ export function createPresentation(root: HTMLElement, send:(action:Command)=>voi
     root.addEventListener(name,lift,{signal})
   }
   window.addEventListener('blur', release, {signal})
+  window.addEventListener('pagehide', () => {
+    release()
+    audio.mute()
+    if (frame?.phase==='racing') send('pause')
+  }, {signal})
   window.addEventListener('keydown', event => {
     if (!frame || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
     if (event.code==='KeyC' && frame.phase==='racing') nextCamera()
@@ -122,7 +140,7 @@ export function createPresentation(root: HTMLElement, send:(action:Command)=>voi
         panel='home'
         draw()
       }
-      else if (frame.phase==='racing') send('pause')
+      else if (frame.phase==='racing') { release(); send('pause') }
       else if (frame.phase==='paused') { audio.interact(profile.settings); send('resume') }
     }
   },{signal})
