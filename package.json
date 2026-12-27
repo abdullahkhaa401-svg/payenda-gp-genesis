@@ -1,0 +1,28 @@
+{
+  "name": "payenda",
+  "version": "1.0.0-rc.2",
+  "description": "",
+  "scripts": {
+    "test": "node --test test/*.mjs src/simulation/*.test.mjs src/graphics/*.test.mjs",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test:browser": "python test/browser.py"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@fontsource/vazirmatn": "^6.0.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
+}
