@@ -1,6 +1,7 @@
 """Run with Python Playwright and Chromium against npm run dev."""
 from playwright.sync_api import sync_playwright
 from shutil import which
+import os
 
 with sync_playwright() as engine:
     browser = engine.chromium.launch(executable_path=which('chromium'),
@@ -19,7 +20,7 @@ with sync_playwright() as engine:
     def click(action):
         page.locator('[data-action="'+action+'"]').dispatch_event('click')
     try:
-        page.goto('http://localhost:5173')
+        page.goto(os.getenv("DEV_URL","http://localhost:5173"))
         click('garage')
         click('paint2')
         click('home')
@@ -63,6 +64,7 @@ with sync_playwright() as engine:
         }""")
         page.wait_for_selector('main.finished')
         print(page.locator('main').inner_text())
+        assert page.evaluate("JSON.parse(localStorage.getItem('payenda-v1')).race > 0")
         click('retry')
         page.wait_for_selector('main.racing')
         assert not errors, errors
